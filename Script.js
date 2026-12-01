@@ -1,132 +1,202 @@
 
+
 const boton = document.getElementById("boton-publicar");
 const texto = document.getElementById("texto-publicacion");
 const lista = document.getElementById("lista-publicaciones");
 
-// Función para activar las reacciones
-function activarReacciones(tarjeta) {
+const modoIdentidad = document.getElementById("modo-identidad");
+const nombreUsuario = document.getElementById("nombre-usuario");
 
+const fotoPublicacion = document.getElementById("foto-publicacion");
+const vistaPrevia = document.getElementById("vista-previa");
+
+let fotoSeleccionada = null;
+
+// Mostrar u ocultar el campo de nombre
+modoIdentidad.addEventListener("change", function () {
+    nombreUsuario.hidden = modoIdentidad.value !== "nombre";
+});
+
+// Obtener o crear identificador anónimo
+function obtenerIdentidadAnonima() {
+    let identidad = localStorage.getItem("identidad-mi-comunidad");
+
+    if (identidad === null) {
+        identidad = "Persona-" +
+            Math.floor(100000 + Math.random() * 900000);
+
+        localStorage.setItem("identidad-mi-comunidad", identidad);
+    }
+
+    return identidad;
+}
+
+// Seleccionar fotografía y mostrar vista previa
+fotoPublicacion.addEventListener("change", function () {
+    const archivo = fotoPublicacion.files[0];
+
+    if (!archivo) {
+        fotoSeleccionada = null;
+        vistaPrevia.hidden = true;
+        vistaPrevia.removeAttribute("src");
+        return;
+    }
+
+    if (!archivo.type.startsWith("image/")) {
+        alert("Seleccioná una imagen válida.");
+        fotoPublicacion.value = "";
+        fotoSeleccionada = null;
+        return;
+    }
+
+    if (archivo.size > 5 * 1024 * 1024) {
+        alert("La fotografía no puede superar los 5 MB.");
+        fotoPublicacion.value = "";
+        fotoSeleccionada = null;
+        return;
+    }
+
+    fotoSeleccionada = archivo;
+
+    vistaPrevia.src = URL.createObjectURL(archivo);
+    vistaPrevia.hidden = false;
+});
+
+// Activar las reacciones de una publicación
+function activarReacciones(tarjeta) {
     let reaccionActual = null;
 
     const botones = tarjeta.querySelectorAll(".reaccion");
 
-    botones.forEach(function(botonReaccion) {
+    botones.forEach(function (boton) {
+        boton.addEventListener("click", function () {
+            const contador = boton.querySelector("span");
 
-        botonReaccion.addEventListener("click", function() {
+            // Si vuelve a tocar la misma reacción, la quita
+            if (reaccionActual === boton) {
+                contador.textContent =
+                    Number(contador.textContent) - 1;
 
-            const contador = botonReaccion.querySelector("span");
-
-            // Si vuelve a presionar la misma reacción
-            if (reaccionActual === botonReaccion) {
-
-                let cantidad = Number(contador.textContent);
-                contador.textContent = cantidad - 1;
-
-                botonReaccion.classList.remove("activo");
                 reaccionActual = null;
-
-            } else {
-
-                // Quitar la reacción anterior
-                if (reaccionActual !== null) {
-
-                    const contadorAnterior =
-                        reaccionActual.querySelector("span");
-
-                    let cantidadAnterior =
-                        Number(contadorAnterior.textContent);
-
-                    contadorAnterior.textContent = cantidadAnterior - 1;
-
-                    reaccionActual.classList.remove("activo");
-                }
-
-                // Agregar nueva reacción
-                let cantidad = Number(contador.textContent);
-                contador.textContent = cantidad + 1;
-
-                botonReaccion.classList.add("activo");
-                reaccionActual = botonReaccion;
-
+                boton.classList.remove("reaccion-activa");
+                return;
             }
 
+            // Quitar la reacción anterior
+            if (reaccionActual !== null) {
+                const contadorAnterior =
+                    reaccionActual.querySelector("span");
+
+                contadorAnterior.textContent =
+                    Number(contadorAnterior.textContent) - 1;
+
+                reaccionActual.classList.remove("reaccion-activa");
+            }
+
+            // Agregar la nueva reacción
+            contador.textContent =
+                Number(contador.textContent) + 1;
+
+            boton.classList.add("reaccion-activa");
+            reaccionActual = boton;
         });
-
     });
-
 }
 
-
 // Activar reacciones de publicaciones existentes
-document.querySelectorAll(".tarjeta").forEach(function(tarjeta) {
-
+document.querySelectorAll(".tarjeta").forEach(function (tarjeta) {
     activarReacciones(tarjeta);
-
 });
 
-
-// Crear nuevas publicaciones
-boton.addEventListener("click", function() {
-
+// Publicar una nueva publicación
+boton.addEventListener("click", function () {
     const contenido = texto.value.trim();
 
-    if (contenido === "") {
-
-        alert("Primero escribí cómo te sentís.");
+    if (contenido === "" && !fotoSeleccionada) {
+        alert("Escribí algo o seleccioná una fotografía.");
         return;
-
     }
 
+    let identidad;
+
+    if (modoIdentidad.value === "anonimo") {
+        identidad = obtenerIdentidadAnonima();
+    } else {
+        identidad = nombreUsuario.value.trim();
+
+        if (identidad === "") {
+            alert("Escribí tu nombre de usuario.");
+            return;
+        }
+    }
+
+    // Crear tarjeta
     const tarjeta = document.createElement("article");
     tarjeta.className = "tarjeta";
 
+    // Crear nombre de usuario
     const usuario = document.createElement("p");
     usuario.className = "usuario";
-    usuario.textContent = "Usuario anónimo";
+    usuario.textContent = identidad;
 
-    const mensaje = document.createElement("p");
-    mensaje.textContent = contenido;
+    tarjeta.appendChild(usuario);
 
+    // Agregar texto si existe
+    if (contenido !== "") {
+        const mensaje = document.createElement("p");
+        mensaje.textContent = contenido;
+
+        tarjeta.appendChild(mensaje);
+    }
+
+    // Agregar fotografía si existe
+    if (fotoSeleccionada) {
+        const imagen = document.createElement("img");
+
+        imagen.className = "foto-tarjeta";
+        imagen.alt = "Fotografía de la publicación";
+        imagen.src = URL.createObjectURL(fotoSeleccionada);
+
+        tarjeta.appendChild(imagen);
+    }
 
     // Crear reacciones
     const reacciones = document.createElement("div");
     reacciones.className = "reacciones";
 
-    const meGusta = document.createElement("button");
-    meGusta.className = "reaccion";
-    meGusta.type = "button";
-    meGusta.innerHTML = '❤️ <span>0</span>';
+    const emojis = ["❤️", "🫂", "🩵"];
 
-    const meEncanta = document.createElement("button");
-    meEncanta.className = "reaccion";
-    meEncanta.type = "button";
-    meEncanta.innerHTML = '🫂 <span>0</span>';
+    emojis.forEach(function (emoji) {
+        const botonReaccion = document.createElement("button");
 
-    const meAcompaña = document.createElement("button");
-    meAcompaña.className = "reaccion";
-    meAcompaña.type = "button";
-    meAcompaña.innerHTML = '🩵 <span>0</span>';
+        botonReaccion.type = "button";
+        botonReaccion.className = "reaccion";
 
+        const contador = document.createElement("span");
+        contador.textContent = "0";
 
-    // Agregar reacciones
-    reacciones.appendChild(meGusta);
-    reacciones.appendChild(meEncanta);
-    reacciones.appendChild(meAcompaña);
+        botonReaccion.append(
+            document.createTextNode(emoji + " "),
+            contador
+        );
 
+        reacciones.appendChild(botonReaccion);
+    });
 
-    // Construir publicación
-    tarjeta.appendChild(usuario);
-    tarjeta.appendChild(mensaje);
     tarjeta.appendChild(reacciones);
 
-
-    // Activar botones de esta publicación
+    // Activar las reacciones
     activarReacciones(tarjeta);
 
-
-    // Mostrar publicación
+    // Mostrar publicación al principio
     lista.prepend(tarjeta);
 
+    // Limpiar formulario
     texto.value = "";
+    nombreUsuario.value = "";
+    fotoPublicacion.value = "";
+    fotoSeleccionada = null;
 
+    vistaPrevia.hidden = true;
+    vistaPrevia.removeAttribute("src");
 });
