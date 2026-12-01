@@ -1,6 +1,6 @@
 
 
-/* Configuración general */
+
 
 * {
     box-sizing: border-box;
@@ -14,7 +14,6 @@ body {
 }
 
 
-/* Encabezado */
 
 header {
     background-color: #344983;
@@ -28,7 +27,6 @@ header h1 {
 }
 
 
-/* Contenido principal */
 
 main {
     max-width: 600px;
@@ -36,8 +34,6 @@ main {
     padding: 15px;
 }
 
-
-/* Crear publicación */
 
 .crear-publicacion {
     background-color: white;
@@ -67,8 +63,6 @@ textarea {
 }
 
 
-/* Publicaciones */
-
 .publicaciones h2 {
     font-size: 20px;
 }
@@ -85,8 +79,6 @@ textarea {
     font-weight: bold;
 }
 
-
-/* Reacciones */
 
 .reacciones {
     display: flex;
@@ -119,7 +111,7 @@ textarea {
 }
 
 
-/* Adaptación para celulares */
+
 
 @media (max-width: 600px) {
 
@@ -168,8 +160,6 @@ textarea {
 }
 
 
-/* Adaptación para tablets */
-
 @media (min-width: 601px) and (max-width: 900px) {
 
     main {
@@ -189,7 +179,7 @@ textarea {
 }
 
 
-/* Adaptación para computadoras */
+
 
 @media (min-width: 901px) {
 
@@ -206,4 +196,59 @@ textarea {
         padding: 25px;
     }
 
+}
+ 
+
+.identidad-publicacion {
+    margin-top: 15px;
+    margin-bottom: 15px;
+}
+
+.identidad-publicacion label,
+.seleccionar-foto label {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 8px;
+}
+
+.identidad-publicacion select,
+.identidad-publicacion input,
+.seleccionar-foto input {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #cccccc;
+    border-radius: 10px;
+    margin-bottom: 10px;
+    background-color: white;
+    font-size: 15px;
+}
+
+
+#vista-previa {
+    display: block;
+    width: 100%;
+    max-height: 350px;
+    object-fit: contain;
+    margin-top: 15px;
+    border-radius: 12px;
+}
+
+#vista-previa[hidden] {
+    display: none;
+}
+
+.foto-tarjeta {
+    display: block;
+    width: 100%;
+    max-height: 450px;
+    object-fit: contain;
+    border-radius: 12px;
+    margin-top: 15px;
+}
+
+
+
+.reaccion-activa {
+    transform: scale(1.08);
+    background-color: #dceeee;
 }
