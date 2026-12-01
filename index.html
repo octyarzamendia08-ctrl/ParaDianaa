@@ -18,15 +18,54 @@
 
     <main>
 
-        <section class="crear-publicacion">
-            <h2>¿Cómo te estas hoy?</h2>
+       
+<section class="crear-publicacion">
+    <h2>¿Cómo te sentís hoy?</h2>
 
-            <textarea
-    id="texto-publicacion"
-    placeholder="Compartí lo que estás sintiendo..."
-></textarea>
+    <textarea
+        id="texto-publicacion"
+        placeholder="Compartí lo que estás sintiendo..."
+    ></textarea>
 
-<button id="boton-publicar" type="button">Publicar</button>
+    <div class="identidad-publicacion">
+        <label for="modo-identidad">¿Cómo querés aparecer?</label>
+
+        <select id="modo-identidad">
+            <option value="anonimo">Anónimamente</option>
+            <option value="nombre">Con mi nombre</option>
+        </select>
+
+        <input
+            type="text"
+            id="nombre-usuario"
+            placeholder="Escribí tu nombre de usuario"
+            maxlength="25"
+            hidden
+        >
+    </div>
+
+    <div class="seleccionar-foto">
+        <label for="foto-publicacion">
+            📷 Agregar una fotografía
+        </label>
+
+        <input
+            type="file"
+            id="foto-publicacion"
+            accept="image/*"
+        >
+
+        <img
+            id="vista-previa"
+            alt="Vista previa de la fotografía"
+            hidden
+        >
+    </div>
+
+    <button id="boton-publicar" type="button">
+        Publicar
+    </button>
+
 
         </section>
 
@@ -119,10 +158,8 @@
                 <p class="usuario">Octi otra vez</p>
 
                 <p>
-                   Aunque tenga cambios de humor muy seguidos, quiero que sepas q,
-                   me sigue atacando el miedo y la ansiedad de querer lograr todo, en silencio,
-                   y capaz sea tambien por alguna costumbrre, trauma o nose, de querer hacer todo solo 
-                   de querer sufrir, sentir o  hacer solos las cosas.
+                   Te amo de noche y te amo de dia. Te amo despierta y te amo dormida. Te amo enojada, te amo  loca y te amo feliz. 
+                    Te amo triste y te amo como sos. 
                 </p>
 
                 <div class="reacciones">
