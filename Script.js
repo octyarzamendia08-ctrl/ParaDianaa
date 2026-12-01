@@ -157,7 +157,7 @@ boton.addEventListener("click", async function() {
 
         texto.value = "";
 
-        alert("¡La ventana emergente funciona!");
+        alert(resultado.mensaje);
 
     } catch (error) {
 
