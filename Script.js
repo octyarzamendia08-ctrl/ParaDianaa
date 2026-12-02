@@ -3,16 +3,15 @@ const boton = document.getElementById("boton-publicar");
 const texto = document.getElementById("texto-publicacion");
 const lista = document.getElementById("lista-publicaciones");
 
-// Dirección de nuestro servidor
+
 const API_URL = "http://127.0.0.1:5000";
 
-// Control de las publicaciones cargadas
 let ultimaPublicacionId = 0;
 let primeraCarga = true;
 let cargandoPublicaciones = false;
 
 
-// Obtener identidad anónima
+
 function obtenerIdentidadAnonima() {
 
     let identidad = localStorage.getItem("identidad-mi-comunidad");
@@ -29,11 +28,14 @@ function obtenerIdentidadAnonima() {
 }
 
 
-// Crear y mostrar una publicación
+
 function mostrarPublicacion(datos) {
 
     const tarjeta = document.createElement("article");
     tarjeta.className = "tarjeta";
+
+
+    tarjeta.dataset.id = datos.id;
 
     const usuario = document.createElement("p");
     usuario.className = "usuario";
@@ -47,17 +49,26 @@ function mostrarPublicacion(datos) {
     const reacciones = document.createElement("div");
     reacciones.className = "reacciones";
 
-    ["❤️", "🫂", "🩵"].forEach(function(emoji) {
+
+    const tiposReaccion = [
+        { emoji: "❤️", tipo: "corazon" },
+        { emoji: "🫂", tipo: "abrazo" },
+        { emoji: "🩵", tipo: "celeste" }
+    ];
+
+    tiposReaccion.forEach(function(reaccion) {
 
         const botonReaccion = document.createElement("button");
+
         botonReaccion.type = "button";
         botonReaccion.className = "reaccion";
+        botonReaccion.dataset.tipo = reaccion.tipo;
 
         const contador = document.createElement("span");
         contador.textContent = "0";
 
         botonReaccion.append(
-            document.createTextNode(emoji + " "),
+            document.createTextNode(reaccion.emoji + " "),
             contador
         );
 
@@ -73,49 +84,93 @@ function mostrarPublicacion(datos) {
 }
 
 
-// Activar reacciones
+
 function activarReacciones(tarjeta) {
+
+    const botones = tarjeta.querySelectorAll(".reaccion");
 
     let reaccionActual = null;
 
-    tarjeta.querySelectorAll(".reaccion").forEach(function(boton) {
+    botones.forEach(function(boton) {
 
-        boton.addEventListener("click", function() {
+        boton.addEventListener("click", async function() {
 
-            const contador = boton.querySelector("span");
+            const publicacionId = tarjeta.dataset.id;
+            const usuario = obtenerIdentidadAnonima();
+            const tipo = boton.dataset.tipo;
 
-            // Quitar una reacción existente
-            if (reaccionActual === boton) {
-
-                contador.textContent =
-                    Number(contador.textContent) - 1;
-
-                boton.classList.remove("reaccion-activa");
-
-                reaccionActual = null;
-
+            if (!publicacionId || !tipo) {
+                console.error("Faltan datos de la reacción.");
                 return;
             }
 
-            // Quitar la reacción anterior
-            if (reaccionActual !== null) {
-
-                const anterior =
-                    reaccionActual.querySelector("span");
-
-                anterior.textContent =
-                    Number(anterior.textContent) - 1;
-
-                reaccionActual.classList.remove("reaccion-activa");
+          
+            if (reaccionActual === boton) {
+                return;
             }
 
-            // Activar la nueva reacción
-            contador.textContent =
-                Number(contador.textContent) + 1;
+            boton.disabled = true;
 
-            boton.classList.add("reaccion-activa");
+            try {
 
-            reaccionActual = boton;
+                const respuesta = await fetch(
+                    `${API_URL}/api/reacciones`,
+                    {
+                        method: "POST",
+
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+
+                        body: JSON.stringify({
+                            publicacion_id: Number(publicacionId),
+                            usuario: usuario,
+                            tipo: tipo
+                        })
+                    }
+                );
+
+                const datos = await respuesta.json();
+
+                if (!respuesta.ok) {
+                    throw new Error(
+                        datos.error || "No se pudo guardar la reacción."
+                    );
+                }
+
+               
+                if (reaccionActual !== null) {
+
+                    const contadorAnterior =
+                        reaccionActual.querySelector("span");
+
+                    contadorAnterior.textContent =
+                        Number(contadorAnterior.textContent) - 1;
+
+                    reaccionActual.classList.remove("reaccion-activa");
+                }
+
+                // Activar la nueva reacción
+                const contador = boton.querySelector("span");
+
+                contador.textContent =
+                    Number(contador.textContent) + 1;
+
+                boton.classList.add("reaccion-activa");
+
+                reaccionActual = boton;
+
+                console.log(datos.mensaje);
+
+            } catch (error) {
+
+                console.error("Error al guardar la reacción:", error);
+
+            } finally {
+
+                boton.disabled = false;
+
+            }
 
         });
 
@@ -123,10 +178,9 @@ function activarReacciones(tarjeta) {
 }
 
 
-// Cargar publicaciones guardadas en el servidor
+
 async function cargarPublicaciones() {
 
-    // Evitar solicitudes simultáneas
     if (cargandoPublicaciones) {
         return;
     }
@@ -145,7 +199,7 @@ async function cargarPublicaciones() {
 
         const publicaciones = await respuesta.json();
 
-        // Primera carga de la página
+        
         if (primeraCarga) {
 
             lista.innerHTML = "";
@@ -167,19 +221,18 @@ async function cargarPublicaciones() {
             return;
         }
 
-        // Identificar publicaciones nuevas
+        
         const nuevasPublicaciones = publicaciones
             .filter(function(publicacion) {
                 return publicacion.id > ultimaPublicacionId;
             })
             .reverse();
 
-        // Mostrar las nuevas publicaciones
         nuevasPublicaciones.forEach(function(publicacion) {
             mostrarPublicacion(publicacion);
         });
 
-        // Actualizar el último identificador
+       
         if (nuevasPublicaciones.length > 0) {
 
             ultimaPublicacionId = Math.max(
@@ -200,7 +253,7 @@ async function cargarPublicaciones() {
 }
 
 
-// Enviar publicación al servidor Python
+
 boton.addEventListener("click", async function() {
 
     const contenido = texto.value.trim();
@@ -237,14 +290,13 @@ boton.addEventListener("click", async function() {
         const resultado = await respuesta.json();
 
         if (!respuesta.ok) {
-            throw new Error(resultado.error);
+            throw new Error(resultado.error || "Error al publicar.");
         }
 
         texto.value = "";
 
         alert(resultado.mensaje);
 
-        // Actualizar las publicaciones inmediatamente
         await cargarPublicaciones();
 
     } catch (error) {
@@ -264,10 +316,7 @@ boton.addEventListener("click", async function() {
 });
 
 
-// Cargar publicaciones al abrir la página
 cargarPublicaciones();
 
 
-// Consultar nuevas publicaciones cada 5 segundos
 setInterval(cargarPublicaciones, 5000);
-
