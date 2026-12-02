@@ -34,7 +34,6 @@ function mostrarPublicacion(datos) {
 
     const tarjeta = document.createElement("article");
     tarjeta.className = "tarjeta";
-
     tarjeta.dataset.id = datos.id;
 
     const usuario = document.createElement("p");
@@ -45,6 +44,22 @@ function mostrarPublicacion(datos) {
     mensaje.textContent = datos.contenido;
 
     tarjeta.append(usuario, mensaje);
+
+    // Botón para eliminar publicaciones propias
+    if (datos.usuario === obtenerIdentidadAnonima()) {
+
+        const botonEliminar = document.createElement("button");
+
+        botonEliminar.type = "button";
+        botonEliminar.className = "eliminar-publicacion";
+        botonEliminar.textContent = "🗑️ Eliminar";
+
+        botonEliminar.addEventListener("click", function() {
+            eliminarPublicacion(datos.id, tarjeta);
+        });
+
+        tarjeta.appendChild(botonEliminar);
+    }
 
     const reacciones = document.createElement("div");
     reacciones.className = "reacciones";
@@ -72,7 +87,6 @@ function mostrarPublicacion(datos) {
         );
 
         reacciones.appendChild(botonReaccion);
-
     });
 
     tarjeta.appendChild(reacciones);
@@ -81,6 +95,55 @@ function mostrarPublicacion(datos) {
     cargarReacciones(tarjeta);
 
     lista.prepend(tarjeta);
+}
+
+
+// Eliminar una publicación
+async function eliminarPublicacion(publicacionId, tarjeta) {
+
+    const confirmar = confirm(
+        "¿Estás seguro de que querés eliminar esta publicación? Esta acción no se puede deshacer."
+    );
+
+    if (!confirmar) {
+        return;
+    }
+
+    try {
+
+        const respuesta = await fetch(
+            `${API_URL}/api/publicaciones/${publicacionId}`,
+            {
+                method: "DELETE",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+                    usuario: obtenerIdentidadAnonima()
+                })
+            }
+        );
+
+        const resultado = await respuesta.json();
+
+        if (!respuesta.ok) {
+            throw new Error(
+                resultado.error || "No se pudo eliminar la publicación."
+            );
+        }
+
+        tarjeta.remove();
+
+        console.log(resultado.mensaje);
+
+    } catch (error) {
+
+        console.error("Error al eliminar la publicación:", error);
+
+        alert(error.message);
+    }
 }
 
 
@@ -110,7 +173,6 @@ function activarReacciones(tarjeta) {
 
             try {
 
-                // Consultar qué reacción tiene actualmente el usuario
                 const respuestaEstado = await fetch(
                     `${API_URL}/api/reacciones/usuario/${publicacionId}/${encodeURIComponent(usuario)}`
                 );
@@ -123,7 +185,6 @@ function activarReacciones(tarjeta) {
 
                 let respuesta;
 
-                // Si presiona la misma reacción, la elimina
                 if (estado.tipo === tipo) {
 
                     respuesta = await fetch(
@@ -144,7 +205,6 @@ function activarReacciones(tarjeta) {
 
                 } else {
 
-                    // Si elige otra reacción, la guarda o reemplaza
                     respuesta = await fetch(
                         `${API_URL}/api/reacciones`,
                         {
@@ -161,7 +221,6 @@ function activarReacciones(tarjeta) {
                             })
                         }
                     );
-
                 }
 
                 const resultado = await respuesta.json();
@@ -183,13 +242,9 @@ function activarReacciones(tarjeta) {
             } finally {
 
                 botones.forEach(b => b.disabled = false);
-
             }
-
         });
-
     });
-
 }
 
 
@@ -216,15 +271,12 @@ async function cargarReacciones(tarjeta) {
             const contador = boton.querySelector("span");
 
             contador.textContent = datos[tipo] || 0;
-
         });
 
     } catch (error) {
 
         console.error("Error al cargar las reacciones:", error);
-
     }
-
 }
 
 
@@ -236,7 +288,6 @@ async function actualizarTodasLasReacciones() {
     for (const tarjeta of tarjetas) {
         await cargarReacciones(tarjeta);
     }
-
 }
 
 
@@ -275,7 +326,6 @@ async function cargarPublicaciones() {
                 ultimaPublicacionId = Math.max(
                     ...publicaciones.map(p => p.id)
                 );
-
             }
 
             primeraCarga = false;
@@ -299,7 +349,6 @@ async function cargarPublicaciones() {
             ultimaPublicacionId = Math.max(
                 ...nuevasPublicaciones.map(p => p.id)
             );
-
         }
 
     } catch (error) {
@@ -309,9 +358,7 @@ async function cargarPublicaciones() {
     } finally {
 
         cargandoPublicaciones = false;
-
     }
-
 }
 
 
@@ -372,9 +419,7 @@ boton.addEventListener("click", async function() {
     } finally {
 
         boton.disabled = false;
-
     }
-
 });
 
 
@@ -389,4 +434,3 @@ setInterval(async function() {
     await actualizarTodasLasReacciones();
 
 }, 5000);
-
