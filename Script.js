@@ -35,7 +35,6 @@ function mostrarPublicacion(datos) {
     const tarjeta = document.createElement("article");
     tarjeta.className = "tarjeta";
 
-    // Guardar ID de la publicación
     tarjeta.dataset.id = datos.id;
 
     const usuario = document.createElement("p");
@@ -50,7 +49,6 @@ function mostrarPublicacion(datos) {
     const reacciones = document.createElement("div");
     reacciones.className = "reacciones";
 
-    // Tipos de reacciones
     const tiposReaccion = [
         { emoji: "❤️", tipo: "corazon" },
         { emoji: "🫂", tipo: "abrazo" },
@@ -79,7 +77,6 @@ function mostrarPublicacion(datos) {
 
     tarjeta.appendChild(reacciones);
 
-    // Activar botones y recuperar contadores
     activarReacciones(tarjeta);
     cargarReacciones(tarjeta);
 
@@ -87,7 +84,7 @@ function mostrarPublicacion(datos) {
 }
 
 
-// Guardar una reacción
+// Activar botones de reacciones
 function activarReacciones(tarjeta) {
 
     const botones = tarjeta.querySelectorAll(".reaccion");
@@ -105,8 +102,7 @@ function activarReacciones(tarjeta) {
                 return;
             }
 
-            // Evitar clics repetidos mientras se guarda
-            if (boton.disabled) {
+            if (botones[0].disabled) {
                 return;
             }
 
@@ -114,39 +110,75 @@ function activarReacciones(tarjeta) {
 
             try {
 
-                const respuesta = await fetch(
-                    `${API_URL}/api/reacciones`,
-                    {
-                        method: "POST",
-
-                        headers: {
-                            "Content-Type": "application/json"
-                        },
-
-                        body: JSON.stringify({
-                            publicacion_id: Number(publicacionId),
-                            usuario: usuario,
-                            tipo: tipo
-                        })
-                    }
+                // Consultar qué reacción tiene actualmente el usuario
+                const respuestaEstado = await fetch(
+                    `${API_URL}/api/reacciones/usuario/${publicacionId}/${encodeURIComponent(usuario)}`
                 );
+
+                if (!respuestaEstado.ok) {
+                    throw new Error("No se pudo consultar la reacción actual.");
+                }
+
+                const estado = await respuestaEstado.json();
+
+                let respuesta;
+
+                // Si presiona la misma reacción, la elimina
+                if (estado.tipo === tipo) {
+
+                    respuesta = await fetch(
+                        `${API_URL}/api/reacciones`,
+                        {
+                            method: "DELETE",
+
+                            headers: {
+                                "Content-Type": "application/json"
+                            },
+
+                            body: JSON.stringify({
+                                publicacion_id: Number(publicacionId),
+                                usuario: usuario
+                            })
+                        }
+                    );
+
+                } else {
+
+                    // Si elige otra reacción, la guarda o reemplaza
+                    respuesta = await fetch(
+                        `${API_URL}/api/reacciones`,
+                        {
+                            method: "POST",
+
+                            headers: {
+                                "Content-Type": "application/json"
+                            },
+
+                            body: JSON.stringify({
+                                publicacion_id: Number(publicacionId),
+                                usuario: usuario,
+                                tipo: tipo
+                            })
+                        }
+                    );
+
+                }
 
                 const resultado = await respuesta.json();
 
                 if (!respuesta.ok) {
                     throw new Error(
-                        resultado.error || "No se pudo guardar la reacción."
+                        resultado.error || "No se pudo actualizar la reacción."
                     );
                 }
 
-                // Recuperar los contadores actualizados
                 await cargarReacciones(tarjeta);
 
                 console.log(resultado.mensaje);
 
             } catch (error) {
 
-                console.error("Error al guardar la reacción:", error);
+                console.error("Error al actualizar la reacción:", error);
 
             } finally {
 
@@ -157,6 +189,7 @@ function activarReacciones(tarjeta) {
         });
 
     });
+
 }
 
 
@@ -191,6 +224,7 @@ async function cargarReacciones(tarjeta) {
         console.error("Error al cargar las reacciones:", error);
 
     }
+
 }
 
 
@@ -260,7 +294,6 @@ async function cargarPublicaciones() {
             mostrarPublicacion(publicacion);
         });
 
-        // Actualizar último ID
         if (nuevasPublicaciones.length > 0) {
 
             ultimaPublicacionId = Math.max(
@@ -278,6 +311,7 @@ async function cargarPublicaciones() {
         cargandoPublicaciones = false;
 
     }
+
 }
 
 
@@ -355,3 +389,4 @@ setInterval(async function() {
     await actualizarTodasLasReacciones();
 
 }, 5000);
+
