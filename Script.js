@@ -3,15 +3,16 @@ const boton = document.getElementById("boton-publicar");
 const texto = document.getElementById("texto-publicacion");
 const lista = document.getElementById("lista-publicaciones");
 
-
+// Dirección del servidor
 const API_URL = "http://127.0.0.1:5000";
 
+// Control de publicaciones
 let ultimaPublicacionId = 0;
 let primeraCarga = true;
 let cargandoPublicaciones = false;
 
 
-
+// Obtener identidad anónima
 function obtenerIdentidadAnonima() {
 
     let identidad = localStorage.getItem("identidad-mi-comunidad");
@@ -28,13 +29,13 @@ function obtenerIdentidadAnonima() {
 }
 
 
-
+// Crear y mostrar una publicación
 function mostrarPublicacion(datos) {
 
     const tarjeta = document.createElement("article");
     tarjeta.className = "tarjeta";
 
-
+    // Guardar ID de la publicación
     tarjeta.dataset.id = datos.id;
 
     const usuario = document.createElement("p");
@@ -49,7 +50,7 @@ function mostrarPublicacion(datos) {
     const reacciones = document.createElement("div");
     reacciones.className = "reacciones";
 
-
+    // Tipos de reacciones
     const tiposReaccion = [
         { emoji: "❤️", tipo: "corazon" },
         { emoji: "🫂", tipo: "abrazo" },
@@ -78,18 +79,18 @@ function mostrarPublicacion(datos) {
 
     tarjeta.appendChild(reacciones);
 
+    // Activar botones y recuperar contadores
     activarReacciones(tarjeta);
+    cargarReacciones(tarjeta);
 
     lista.prepend(tarjeta);
 }
 
 
-
+// Guardar una reacción
 function activarReacciones(tarjeta) {
 
     const botones = tarjeta.querySelectorAll(".reaccion");
-
-    let reaccionActual = null;
 
     botones.forEach(function(boton) {
 
@@ -104,12 +105,12 @@ function activarReacciones(tarjeta) {
                 return;
             }
 
-          
-            if (reaccionActual === boton) {
+            // Evitar clics repetidos mientras se guarda
+            if (boton.disabled) {
                 return;
             }
 
-            boton.disabled = true;
+            botones.forEach(b => b.disabled = true);
 
             try {
 
@@ -130,37 +131,18 @@ function activarReacciones(tarjeta) {
                     }
                 );
 
-                const datos = await respuesta.json();
+                const resultado = await respuesta.json();
 
                 if (!respuesta.ok) {
                     throw new Error(
-                        datos.error || "No se pudo guardar la reacción."
+                        resultado.error || "No se pudo guardar la reacción."
                     );
                 }
 
-               
-                if (reaccionActual !== null) {
+                // Recuperar los contadores actualizados
+                await cargarReacciones(tarjeta);
 
-                    const contadorAnterior =
-                        reaccionActual.querySelector("span");
-
-                    contadorAnterior.textContent =
-                        Number(contadorAnterior.textContent) - 1;
-
-                    reaccionActual.classList.remove("reaccion-activa");
-                }
-
-                // Activar la nueva reacción
-                const contador = boton.querySelector("span");
-
-                contador.textContent =
-                    Number(contador.textContent) + 1;
-
-                boton.classList.add("reaccion-activa");
-
-                reaccionActual = boton;
-
-                console.log(datos.mensaje);
+                console.log(resultado.mensaje);
 
             } catch (error) {
 
@@ -168,7 +150,7 @@ function activarReacciones(tarjeta) {
 
             } finally {
 
-                boton.disabled = false;
+                botones.forEach(b => b.disabled = false);
 
             }
 
@@ -178,7 +160,53 @@ function activarReacciones(tarjeta) {
 }
 
 
+// Recuperar los contadores desde SQLite
+async function cargarReacciones(tarjeta) {
 
+    const publicacionId = tarjeta.dataset.id;
+
+    try {
+
+        const respuesta = await fetch(
+            `${API_URL}/api/reacciones/${publicacionId}`
+        );
+
+        if (!respuesta.ok) {
+            throw new Error("No se pudieron cargar las reacciones.");
+        }
+
+        const datos = await respuesta.json();
+
+        tarjeta.querySelectorAll(".reaccion").forEach(function(boton) {
+
+            const tipo = boton.dataset.tipo;
+            const contador = boton.querySelector("span");
+
+            contador.textContent = datos[tipo] || 0;
+
+        });
+
+    } catch (error) {
+
+        console.error("Error al cargar las reacciones:", error);
+
+    }
+}
+
+
+// Actualizar los contadores de todas las publicaciones
+async function actualizarTodasLasReacciones() {
+
+    const tarjetas = lista.querySelectorAll(".tarjeta");
+
+    for (const tarjeta of tarjetas) {
+        await cargarReacciones(tarjeta);
+    }
+
+}
+
+
+// Cargar publicaciones desde Flask
 async function cargarPublicaciones() {
 
     if (cargandoPublicaciones) {
@@ -199,7 +227,7 @@ async function cargarPublicaciones() {
 
         const publicaciones = await respuesta.json();
 
-        
+        // Primera carga
         if (primeraCarga) {
 
             lista.innerHTML = "";
@@ -221,7 +249,7 @@ async function cargarPublicaciones() {
             return;
         }
 
-        
+        // Buscar publicaciones nuevas
         const nuevasPublicaciones = publicaciones
             .filter(function(publicacion) {
                 return publicacion.id > ultimaPublicacionId;
@@ -232,7 +260,7 @@ async function cargarPublicaciones() {
             mostrarPublicacion(publicacion);
         });
 
-       
+        // Actualizar último ID
         if (nuevasPublicaciones.length > 0) {
 
             ultimaPublicacionId = Math.max(
@@ -253,7 +281,7 @@ async function cargarPublicaciones() {
 }
 
 
-
+// Publicar contenido
 boton.addEventListener("click", async function() {
 
     const contenido = texto.value.trim();
@@ -316,7 +344,14 @@ boton.addEventListener("click", async function() {
 });
 
 
+// Carga inicial
 cargarPublicaciones();
 
 
-setInterval(cargarPublicaciones, 5000);
+// Actualización automática cada 5 segundos
+setInterval(async function() {
+
+    await cargarPublicaciones();
+    await actualizarTodasLasReacciones();
+
+}, 5000);
